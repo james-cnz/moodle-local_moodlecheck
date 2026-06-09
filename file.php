@@ -1177,6 +1177,9 @@ class local_moodlecheck_phpdocs {
         }
 
         foreach ($params as $key => $param) {
+            do {
+                $param[0] = preg_replace('/\([^()]*\)\[\]/', 'array', $param[0], -1, $count);
+            } while ($count > 0);
             if (strpos($param[0], '?') !== false) {
                 $param[0] = str_replace('?', 'null|', $param[0]);
             }
