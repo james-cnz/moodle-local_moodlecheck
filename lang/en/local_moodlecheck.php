@@ -51,8 +51,5 @@ $string['rule_phpdocsuncurlyinlinetag'] = 'Inline phpdocs tags are enclosed with
 $string['error_phpdoccontentsinlinetag'] = 'Inline phpdocs tag <b>{$a->tag}</b> with incorrect contents found. It must match {@link [valid URL] [description (optional)]} or {@see [valid FQSEN] [description (optional)]}';
 $string['rule_phpdoccontentsinlinetag'] = 'Inline phpdocs tags have correct contents';
 
-$string['error_functionarguments'] = 'Phpdocs for function <b>{$a->function}</b> has incomplete parameters list';
-$string['rule_functionarguments'] = 'Phpdocs for functions properly define all parameters';
-
 $string['rule_categoryvalid'] = 'Category tag is valid';
 $string['error_categoryvalid'] = 'Category <b>{$a->category}</b> is not valid';

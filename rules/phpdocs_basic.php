@@ -25,7 +25,6 @@
 defined('MOODLE_INTERNAL') || die;
 
 local_moodlecheck_registry::add_rule('noinlinephpdocs')->set_callback('local_moodlecheck_noinlinephpdocs');
-local_moodlecheck_registry::add_rule('functionarguments')->set_callback('local_moodlecheck_functionarguments');
 local_moodlecheck_registry::add_rule('phpdocsinvalidinlinetag')->set_callback('local_moodlecheck_phpdocsinvalidinlinetag');
 local_moodlecheck_registry::add_rule('phpdocsuncurlyinlinetag')->set_callback('local_moodlecheck_phpdocsuncurlyinlinetag');
 local_moodlecheck_registry::add_rule('phpdoccontentsinlinetag')->set_callback('local_moodlecheck_phpdoccontentsinlinetag');
@@ -137,105 +136,4 @@ function local_moodlecheck_phpdoccontentsinlinetag(local_moodlecheck_file $file)
         }
     }
     return $errors;
-}
-
-/**
- * Checks that all functions have proper arguments in phpdocs
- *
- * @param local_moodlecheck_file $file
- * @return array of found errors
- */
-function local_moodlecheck_functionarguments(local_moodlecheck_file $file) {
-    $errors = [];
-
-    foreach ($file->get_functions() as $function) {
-        if ($function->phpdocs !== false) {
-            $documentedarguments = $function->phpdocs->get_params();
-            $match = (count($documentedarguments) == count($function->arguments));
-            for ($i = 0; $match && $i < count($documentedarguments); $i++) {
-                if (count($documentedarguments[$i]) < 2) {
-                    // Must be at least type and parameter name.
-                    $match = false;
-                } else {
-                    $expectedtype = local_moodlecheck_normalise_function_type((string) $function->arguments[$i][0]);
-                    $expectedparam = (string)$function->arguments[$i][1];
-                    $documentedtype = local_moodlecheck_normalise_function_type((string) $documentedarguments[$i][0]);
-                    $documentedparam = $documentedarguments[$i][1];
-
-                    $typematch = $expectedtype === $documentedtype;
-                    $parammatch = $expectedparam === $documentedparam;
-                    if ($typematch && $parammatch) {
-                        continue;
-                    }
-
-                    // Documented types can be a collection (| separated).
-                    foreach (explode('|', $documentedtype) as $documentedtype) {
-                        // Ignore null. They cannot match any type in function.
-                        if (trim($documentedtype) === 'null') {
-                            continue;
-                        }
-
-                        if (strlen($expectedtype) && $expectedtype !== $documentedtype) {
-                            // It could be a type hinted array.
-                            if ($expectedtype !== 'array' || substr($documentedtype, -2) !== '[]') {
-                                $match = false;
-                            }
-                        } else if ($documentedtype === 'type') {
-                            $match = false;
-                        } else if ($expectedparam !== $documentedparam) {
-                            $match = false;
-                        }
-                    }
-                }
-            }
-            $documentedreturns = $function->phpdocs->get_params('return');
-            for ($i = 0; $match && $i < count($documentedreturns); $i++) {
-                if (empty($documentedreturns[$i][0]) || $documentedreturns[$i][0] == 'type') {
-                    $match = false;
-                }
-            }
-            if (!$match) {
-                $errors[] = [
-                    'line' => $function->phpdocs->get_line_number($file, '@param'),
-                    'function' => $function->fullname, ];
-            }
-        }
-    }
-    return $errors;
-}
-
-/**
- * Normalise function type to be able to compare it.
- *
- * @param string $typelist
- * @return string
- */
-function local_moodlecheck_normalise_function_type(string $typelist): string {
-    // Normalise a nullable type to `null|type` as these are just shorthands.
-    $typelist = str_replace(
-        '?',
-        'null|',
-        $typelist
-    );
-
-    // PHP 8 treats namespaces as single token. So we are going to undo this here
-    // and continue returning only the final part of the namespace. Someday we'll
-    // move to use full namespaces here, but not for now (we are doing the same,
-    // in other parts of the code, when processing phpdoc blocks).
-    $types = explode('|', $typelist);
-
-    // Namespaced typehint, potentially sub-namespaced.
-    // We need to strip namespacing as this area just isn't that smart.
-    $types = array_map(
-        function($type) {
-            if (strpos((string)$type, '\\') !== false) {
-                $type = substr($type, strrpos($type, '\\') + 1);
-            }
-            return $type;
-        },
-        $types
-    );
-    sort($types);
-
-    return implode('|', $types);
 }
